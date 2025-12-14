@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kopi Premium - React Prototype</title>
+
+  <!-- External Libraries -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/history@5/umd/history.development.js"></script>
+  <script src="https://unpkg.com/react-router@6.3.0/umd/react-router.development.js"></script>
+  <script src="https://unpkg.com/react-router-dom@6.3.0/umd/react-router-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@400;500&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+  
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            // Screen 1, 2, 3, 5 styles
+            "primary": "#46ec13",
+            "background-light": "#f6f8f6",
+            "background-dark": "#142210",
+            
+            // Screen 4 specific styles
+            "primary-alt": "#E0AFA0",
+            "background-dark-alt": "#463F3A",
+            "card": "#8A817C",
+            "text-light": "#F4F3EE",
+            "text-dark-alt": "#463F3A",
+            "text-subtle": "#BCB8B1"
+          },
+          fontFamily: {
+            // Screen 1, 2, 3, 5 font
+            "display": ["Manrope", "sans-serif"],
+            
+            // Screen 4 fonts
+            "display-alt": ["Playfair Display", "serif"],
+            "body": ["Poppins", "sans-serif"],
+          },
+          borderRadius: {
+            "DEFAULT": "1rem",
+            "lg": "2rem",
+            "xl": "3rem",
+            "full": "9999px"
+          },
+        },
+      },
+    }
+  </script>
+  <style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    body {
+        --checkbox-tick-svg: url('data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27rgb(20,34,16)%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3cpath d=%27M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z%27/%3e%3c/svg%3e');
+        --radio-dot-svg: url('data:image/svg+xml,%3csvg viewBox=%270 0 16 16%27 fill=%27rgb(70,236,19)%27 xmlns=%27http://www.w3.org/2000/svg%27%3e%3ccircle cx=%278%27 cy=%278%27 r=%273%27/%3e%3c/svg%3e');
+    }
+    .masonry-grid {
+        column-count: 1;
+    }
+    @media (min-width: 768px) {
+        .masonry-grid {
+            column-count: 2;
+            column-gap: 1.5rem; 
+        }
+    }
+    @media (min-width: 1024px) {
+        .masonry-grid {
+            column-count: 3;
+        }
+    }
+    .masonry-item {
+        break-inside: avoid;
+        margin-bottom: 1.5rem; 
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // --- React and Router-DOM Destructuring ---
+    const { useState, useEffect } = React;
+    const { createRoot } = ReactDOM;
+    const { MemoryRouter, Routes, Route, Link, useNavigate } = ReactRouterDOM;
+
+    // --- Data Mocks ---
+    const popularProducts = [
+      { id: 'cm', name: 'Caramel Macchiato', price: 'Rp 45.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuD9yFdk3NbT94x_AKQdVponDe1dpS1OlPPPIKemheghRHf-Nc9yj391dU88q3SOKMlkU-DkcpQpf1rEJBGL1iHfXukJyCfDMg3V94ad3Ulh-euUK2Wrn1llQ6b7K47Y1jz3VelGuzgsuPRFVBdSD_3jpQom7yrneBI8gyOSX8rxk7OWOFxngIL1VmfCwcTWEPJ0vExIjXki6HODrSxBMV_zFCjjf-tCGk52QzyOPvIvHXnqA7I7mZvtpQP_WBTbfqWeT0r9Hm4WZw' },
+      { id: 'cb', name: 'Cold Brew', price: 'Rp 38.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCLmql0xbKdJFoU2Pyfu9WKMjEZd0ZXYISUp5gQNeVlXzsKZuKaO9KqqhXF5rCq5sFbQDdJ3y5IxSvt4rrS-C8fteKicG33qwPbRIE5w1UrSQVWPRSdyGoDQr73WZKplYGFQjnEQdwa0drbI0RtRJSRgPnCJtG98OwVpUE5xOs1dtsBarhzfoCBORxld2xeYgAeWzUUA-rnWz_lkbdMb_PyM7K1Iq4aYg_hpli-TY2asKahAnmoaugcke08-dmX32fRpmBH7y7b3w' },
+      { id: 'ml', name: 'Matcha Latte', price: 'Rp 48.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBfbHGfYFLGx7QJnSviJ9NfTS56UdwXP76_NZCHzPqd1QxDAPou2MxKqV_KsQhqMzPLUmesGDEF74Wd3YlEUeQWgdoAARG49GDDHFzlfc5jYoxSav99o-S9yvcL90rRAIcAkaORnNJ4bIwruJ_2j51Il71P8LRnkXmxvilL1pRlHdZn4bKvBQz0R0Gl1R9vV1PEpSoMP85HEhMGKGO72OcsmgoXup42yIaVlSWRg5SNPt6gdwClLKPfiO0Y8T80kfb05Y00f6r_GQ' },
+      { id: 'cl', name: 'Caffe Latte', price: 'Rp 42.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCK23kH0gazNLuiEPNi2uydkraSpNDcNw3wRY5xMfvifXdbhuuZZXZ4rB1y9KRCF9VWa1Lu1Pb9asJeWj-lldT8Xjb-LJ380WgkaclZAIV2CRtuLnI3aKgSDm0ghRbsmvnp_g1fqCWtwu97U3CAg4-jPKZGojl5Vc25XJSRy2NDhMOUcYp6Wa-1AkU9buVfKREW22Qfaa0k5tXP5EFDAapcv_AL-GbSK-AhhDhr19kk0nlUzaXCVJLKs7I7fS1qMabiY0HC-1hVBQ' },
+      { id: 'rvf', name: 'Red Velvet Frappe', price: 'Rp 52.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBETNFevms-ztzUOpI_UMTHN0ERGtEslwg0TWGrix0S8eGfi9F8pbXJ0VwGRsU5GiDDhHDxxFQbKJ2G5KnGTXGRFVItbfqwFr4fOlDlCSNUDc94DZ0MTYSMWbMI7zTc3X0FSG_ULNP9vhuYyuI-c6VqHINJLzqStfihOtrUQVKVy_FYLuVl21CGyLfEujsSn2HYwDfPyqJZYtNbGaIg0NOolPUlw3uOjnxJ-YUEKUmC6mzpaJacrSnF07hDUeXysX-K9RAOvU4L_g' },
+      { id: 'am', name: 'Americano', price: 'Rp 35.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAY0vSCED0IJt7iy2MKZCIDQA8R6Ev08ZlPRq73mlJq9JxRPKU0TRkQLqEjadojRmVmWjeGaCr6N6rwe7uwuFazewrfBScCBvIG_N5HUhjBfammosrinT817374lQJbdqD7DD_kyEmHXB6XsB-nJr8I4MJWtlzwpNe1R60qhSXhnvpX8-4VbgHja2wJkcTphSMsPcF-e6bBPMYMl3Fsz0r_f_fdl3zeIFmya4z66HvllY-bgdxQNRvynV-40WEuuTfLtR-LewONug' },
+    ];
+    
+    const menuItems = [
+        { id: 'cm', name: 'Caramel Macchiato', description: 'Sweet espresso with steamed milk and caramel drizzle', price: 'Rp 28.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuA6o0cxaBUc5ElClgbPJyl29crsDI7gTzLUa0FOlMUpDZYN0bWmIJJhOTbFSIWI8HRrB7p5JW2M8txny8HV2_2SCZiyHX2OORCwq6bxlfQS0SnJJPoXbtBheR-zjR7Wvf7vw3DT0jF1mAacFCjDo5ajbHjlP0s0HPZCBbLchtyp_ZAZIGFIkWsEfUqIuXkhQNbBFxyhFe7s4Y9AwJJ5PKapU7oFshtf1bS-KtH2ApQ28n806L2yfMVWSeXGkXgVit7FbjM-jZHhpA' },
+        { id: 'ia', name: 'Iced Americano', description: 'Bold espresso shots with cold water and ice', price: 'Rp 22.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBmTZFhLJIhT94czzMb-DY6oIEPPKJtQfedXUt6NAaqIg5TEnLtfAruTUSWZ2O8qlVC2JX_ZpvF7Ij4Yj1OSvavl6eqTmP794pDD_TRkSewLRFVNMbD57QikLh-9SZgM6zifb8iq5Z1tE97FgeY2EcCUZ2TtqKpUwiLl-xogXiNGjlB-trC4S4iGRzaEDGqbWFHaqboYKKaNlPR3OKBiT3FC-Z_9QZVLgFU8sevIew1b0AlwIf42T69sOKDlKP1Cvxw4A-Woc_hQg' },
+        { id: 'vl', name: 'Vanilla Latte', description: 'Classic espresso with steamed milk and vanilla syrup', price: 'Rp 27.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAxIABD140acaxfDZi1jBxFXxfrhvRY5Ht61sR7naNfKneOGkOLSTV3HM7Me9MzfZRe3XYZBp-5nVv5atQ9Odrua2cmOqbEe-TNxW5dx1qbx12BuWfYJ695LCwPZ6ldszHZbYgPzWjktxOiq8quANa1gKu2nd43Wo2lAs7nO9u80IEuFGVhZsGGG3dbif9B63b_1Vr2kCNodgrn1Fl8F6WNIhdpDC7eQknyjv4Ihnv93bGo4O4lr_Y0jjppcerYICi1XGzB4mK5VA' },
+        { id: 'mf', name: 'Matcha Frappe', description: 'Creamy blended matcha with whipped cream', price: 'Rp 35.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCawF8D9Vwa2VKPYsKRo4bjezQHDUhwVQ7N3oVdjB5K9GfRuadwBETFUQmV9QXXU_aOfIpsqtcGXjqFZWR4vdjOrkZoYpJaZKI4NOOvscUfDOwtevlPgrrsgE0S0pswOEQQ25uGGEJwh7kcfxMAkwao1lvmxqmM9_JxV2r3h3cvfwiYjkMvmd9yzrI5mCdTGrEpX106OQpUJhhnkpkqbwNAiOEn4S9CPw-oDSfFMj-B1PaGmJdjBt0K-XvYLZK_v-M5p6Das1WV-A' },
+        { id: 'egt', name: 'Earl Grey Tea', description: 'Aromatic black tea with bergamot essence', price: 'Rp 25.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAlodmGEeNCM6PqcVocYzOoyET1qa4IjsjITXh4EOZfSpTZp5cYtXD6kkR-m0pyyiRG3ya5-Z8Esm-X1yFKvjDudBZgsG-1bFLaEjm-LGZ3O8FYwFL2E95-HyEAnbVd0_ueq6h8MLriYNlCP0B3TynZ9XNHYsXmqwosPNW6PR0mm4fJTsF4sKad8D3UnucadS8Imnom5kw0HmaK5VgmbEQpU4nQFOEoDcB_Fvb6j07svKeIx_-tIEptt1DmZ46la9oLA31Zph8EZQ' },
+        { id: 'cc', name: 'Chocolate Croissant', description: 'Flaky pastry with rich chocolate filling', price: 'Rp 18.000', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBNhMsOg5XkQYXZ5Neb7A90XhnuyBJT5IlJAiDFtb_sFAAqGms4N95kpxKis3yE8JfxfwQMX_dHHohk5e0uW_X0dK0bF__P-g9u704li0KLleDj9wTv-8g8cxRx4hUdLbwNcEPrtQ92DUf-44FLjQh81TlSHxVvyIgpPWmrr7AV5P7E0M4ny3mlUlAGH5BuhdRdqhKyOeE8oB3V9Hr0Y6Q_WkIevV_jRwOmSjrCm5cZkvvJUEyQg5JJR3I136XgpMaqeFWMAmEbDw' },
+    ];
+    
+    // --- Shared Components ---
+    const Icon = () => (
+      <div className="size-5 text-primary">
+        <svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+          <path d="M24 4C25.7818 14.2173 33.7827 22.2182 44 24C33.7827 25.7818 25.7818 33.7827 24 44C22.2182 33.7827 14.2173 25.7818 4 24C14.2173 22.2182 22.2182 14.2173 24 4Z" fill="currentColor"></path>
+        </svg>
+      </div>
+    );
+    
+    const ProductCard = ({ product }) => (
+      <div className="flex flex-col gap-3 pb-3">
+        <div className="w-full bg-center bg-no-repeat aspect-[3/4] bg-cover rounded-lg" style={{ backgroundImage: `url("${product.imageUrl}")` }}></div>
+        <div>
+          <p className="text-white text-base font-medium leading-normal">{product.name}</p>
+          <p className="text-[#9fc992] text-sm font-normal leading-normal">{product.price}</p>
+        </div>
+      </div>
+    );
+    
+    // --- Screen 1: HomePage ---
+    const HomePage = () => {
+      const [activeTab, setActiveTab] = useState('All');
+      const tabs = ['All', 'Coffee', 'Non-Coffee', 'Pastries', 'Merchandise'];
+
+      return (
+        <div className="bg-background-light dark:bg-background-dark font-display text-white">
+          <div className="relative flex h-auto min-h-screen w-full flex-col group/design-root overflow-x-hidden">
+            <div className="layout-container flex h-full grow flex-col">
+              <main className="flex-1">
+                <div className="px-4 md:px-10 lg:px-20 xl:px-40 flex flex-1 justify-center py-5">
+                  <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
+                    {/* HeroSection */}
+                    <div className="@container">
+                      <div className="@[480px]:p-4">
+                        <div className="flex min-h-[80vh] flex-col gap-6 bg-cover bg-center bg-no-repeat @[480px]:gap-8 @[480px]:rounded-xl items-center justify-center p-4 text-center" style={{ backgroundImage: 'linear-gradient(rgba(20, 34, 16, 0.7) 0%, rgba(20, 34, 16, 0.9) 100%), url("https://lh3.googleusercontent.com/aida-public/AB6AXuAkWqTQdrFClnBpy0Ii8_5xKpQuBAR3dnnrH3pNYmlfGebhNktZ3JDJ8jw0uNcLkHTnNhD6QxCMY7wdAnByEK7-ZqYxRR-WTh5YcemxSty56ncVyJkcCO5vSq4-TJpkgE-28sXSkBsIC1Gg_ls46w8SnnctxgLjHSkBDn4368YI-mO75CJ2g9_xE8C3raurxX8iKrMTxv-l-PYE_VaUJZ4HrhvdWhxcsm4YzJUjD6QhYVnyZsLUwgjA6UgByVMrFUCMA0h8tByzGA")' }}>
+                          <div className="flex flex-col gap-2 text-center">
+                            <h1 className="text-white text-4xl font-black leading-tight tracking-[-0.033em] @[480px]:text-5xl @[480px]:font-black @[480px]:leading-tight @[480px]:tracking-[-0.033em]">
+                              Seni Secangkir Kopi Sempurna
+                            </h1>
+                            <h2 className="text-[#9fc992] text-sm font-normal leading-normal @[480px]:text-base @[480px]:font-normal @[480px]:leading-normal max-w-lg">
+                              Temukan racikan kopi premium dan minuman favoritmu yang dibuat khusus untukmu.
+                            </h2>
+                          </div>
+                          <div className="flex flex-col flex-wrap gap-3 justify-center items-center">
+                            <Link to="/menu" className="flex min-w-[84px] max-w-[480px] w-52 cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 px-4 @[480px]:h-12 @[480px]:px-5 bg-primary text-background-dark text-sm font-bold leading-normal tracking-[0.015em] @[480px]:text-base @[480px]:font-bold @[480px]:leading-normal @[480px]:tracking-[0.015em]">
+                              <span className="truncate">Lihat Semua Menu</span>
+                            </Link>
+                             <Link to="/outlets" className="flex min-w-[84px] max-w-[480px] w-52 cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 px-4 @[480px]:h-12 @[480px]:px-5 bg-transparent border-2 border-[#9fc992] text-white text-sm font-bold leading-normal tracking-[0.015em] @[480px]:text-base @[480px]:font-bold @[480px]:leading-normal @[480px]:tracking-[0.015em]">
+                              <span className="truncate">Cari Outlet Terdekat</span>
+                            </Link>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    {/* Tabs */}
+                    <div className="pt-8 pb-3 overflow-x-auto">
+                      <div className="flex border-b border-[#3f6732] px-4 gap-8 whitespace-nowrap">
+                        {tabs.map(tab => (
+                          <a key={tab} href="#" onClick={(e) => { e.preventDefault(); setActiveTab(tab); }}
+                             className={`flex flex-col items-center justify-center border-b-[3px] pb-[13px] pt-4 transition-colors ${activeTab === tab ? 'border-b-primary text-white' : 'border-b-transparent text-[#9fc992] hover:text-white'}`}>
+                            <p className="text-sm font-bold leading-normal tracking-[0.015em]">{tab}</p>
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                    <h2 className="text-white text-[22px] font-bold leading-tight tracking-[-0.015em] px-4 pb-3 pt-5">Paling Laris</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
+                      {popularProducts.map(product => (
+                          <Link to={`/product/${product.id}`} key={product.id}>
+                            <ProductCard product={product} />
+                          </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </main>
+              <footer className="flex flex-col gap-6 px-5 py-10 text-center @container mt-10">
+                <div className="flex flex-wrap items-center justify-center gap-6 @[480px]:flex-row @[480px]:justify-around">
+                    <Link to="/" className="text-[#9fc992] text-base font-normal leading-normal min-w-40 hover:text-white">Home</Link>
+                    <Link to="/menu" className="text-[#9fc992] text-base font-normal leading-normal min-w-40 hover:text-white">Menu</Link>
+                    <Link to="/about" className="text-[#9fc992] text-base font-normal leading-normal min-w-40 hover:text-white">About</Link>
+                    <Link to="/outlets" className="text-[#9fc992] text-base font-normal leading-normal min-w-40 hover:text-white">Outlet</Link>
+                </div>
+                <div className="flex flex-wrap justify-center gap-4">
+                  <a className="text-[#9fc992] hover:text-white" href="#"><span className="material-symbols-outlined">alternate_email</span></a>
+                  <a className="text-[#9fc992] hover:text-white" href="#"><span className="material-symbols-outlined">photo_camera</span></a>
+                  <a className="text-[#9fc992] hover:text-white" href="#"><span className="material-symbols-outlined">forum</span></a>
+                </div>
+                <p className="text-[#9fc992] text-base font-normal leading-normal">© 2024 Kopi Kita. All Rights Reserved.</p>
+              </footer>
+              <nav className="sticky bottom-0 z-50 md:hidden bg-[#1f351a] border-t border-[#3f6732]">
+                <div className="flex justify-around items-center h-16">
+                    <Link to="/" className="flex flex-col items-center justify-center text-primary"><span className="material-symbols-outlined">home</span><span className="text-xs font-bold">Home</span></Link>
+                    <Link to="/menu" className="flex flex-col items-center justify-center text-[#9fc992] hover:text-white"><span className="material-symbols-outlined">coffee</span><span className="text-xs">Menu</span></Link>
+                    <Link to="/about" className="flex flex-col items-center justify-center text-[#9fc992] hover:text-white"><span className="material-symbols-outlined">info</span><span className="text-xs">About</span></Link>
+                    <Link to="/outlets" className="flex flex-col items-center justify-center text-[#9fc992] hover:text-white"><span className="material-symbols-outlined">storefront</span><span className="text-xs">Outlet</span></Link>
+                </div>
+              </nav>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- Screen 2: MenuPage ---
+    const MenuPage = () => {
+        return (
+            <div className="font-display bg-background-light dark:bg-background-dark">
+                <div className="relative flex h-auto min-h-screen w-full flex-col group/design-root overflow-x-hidden">
+                    <div className="layout-container flex h-full grow flex-col">
+                        <header className="sticky top-0 z-50 flex items-center justify-between whitespace-nowrap border-b border-solid border-white/10 px-10 py-4 bg-background-dark/80 backdrop-blur-sm">
+                            <div className="flex items-center gap-8">
+                                <Link to="/" className="flex items-center gap-4 text-white">
+                                    <div className="size-6 text-primary">
+                                        <svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path d="M24 4C25.7818 14.2173 33.7827 22.2182 44 24C33.7827 25.7818 25.7818 33.7827 24 44C22.2182 33.7827 14.2173 25.7818 4 24C14.2173 22.2182 22.2182 14.2173 24 4Z" fill="currentColor"></path></svg>
+                                    </div>
+                                    <h2 className="text-white text-xl font-bold tracking-tight">Kopi Premium</h2>
+                                </Link>
+                            </div>
+                            <div className="flex-1 max-w-lg">
+                                <label className="flex flex-col min-w-40 !h-12 w-full">
+                                    <div className="flex w-full flex-1 items-stretch rounded-full h-full">
+                                        <div className="text-white/50 flex bg-white/5 items-center justify-center pl-5 rounded-l-full"><span className="material-symbols-outlined">search</span></div>
+                                        <input className="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-r-full text-white focus:outline-0 focus:ring-0 border-none bg-white/5 h-full placeholder:text-white/50 px-4 text-base font-normal leading-normal" placeholder="Find your favorite coffee..." value="" />
+                                    </div>
+                                </label>
+                            </div>
+                            <div className="flex flex-1 justify-end gap-4">
+                                <button className="flex max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-12 w-12 bg-white/5 text-white hover:bg-primary hover:text-background-dark transition-colors duration-300"><span className="material-symbols-outlined">shopping_cart</span></button>
+                                <div className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-12" style={{backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuDM8CInki3DwUAWq8FkUACdYzOKj2yZT2OqsFQsNhjknVLy0n1uV7Db-GELMO-IxJ-koipsJnFk3Zs10Ibr2-YJh5Y-b7QjtwNocwPg1LL5Hzt5eiCwDGDG64c-bC17narYqZzeKiMdTsNwvpvO6kcbnBwkguKvLBmEkSQVxym3WCVxVksKfH4oL8z3RYGPn5nxYW2VMosqXwVDSiYcGmVIFeJW5atZ2O3B6xFHIGYGIocxs7Hm2G7BpXyQY8vVKaZyInphke0_QA')"}}></div>
+                            </div>
+                        </header>
+                        <main className="flex flex-1 px-10 py-10">
+                            <div className="flex w-full gap-8">
+                                <aside className="w-1/4 flex flex-col gap-8">
+                                    {/* Filters */}
+                                    <div className="flex flex-col gap-4">
+                                        <h3 className="text-lg font-bold text-white tracking-tight">Filter By</h3>
+                                        <div className="flex flex-col gap-2 border-b border-white/10 pb-6">
+                                            <h4 className="text-base font-semibold text-white mb-2">Category</h4>
+                                            <div className="px-2">
+                                                <label className="flex gap-x-3 py-2 flex-row"><input defaultChecked className="h-5 w-5 rounded border-white/20 border-2 bg-transparent text-primary checked:bg-primary checked:border-primary checked:bg-[image:--checkbox-tick-svg] focus:ring-0 focus:ring-offset-0 focus:border-white/20 focus:outline-none cursor-pointer" type="checkbox"/><p className="text-white/80 text-base font-normal leading-normal">Coffee</p></label>
+                                                <label className="flex gap-x-3 py-2 flex-row"><input className="h-5 w-5 rounded border-white/20 border-2 bg-transparent text-primary checked:bg-primary checked:border-primary checked:bg-[image:--checkbox-tick-svg] focus:ring-0 focus:ring-offset-0 focus:border-white/20 focus:outline-none cursor-pointer" type="checkbox"/><p className="text-white/80 text-base font-normal leading-normal">Non-Coffee</p></label>
+                                                <label className="flex gap-x-3 py-2 flex-row"><input className="h-5 w-5 rounded border-white/20 border-2 bg-transparent text-primary checked:bg-primary checked:border-primary checked:bg-[image:--checkbox-tick-svg] focus:ring-0 focus:ring-offset-0 focus:border-white/20 focus:outline-none cursor-pointer" type="checkbox"/><p className="text-white/80 text-base font-normal leading-normal">Tea</p></label>
+                                                <label className="flex gap-x-3 py-2 flex-row"><input className="h-5 w-5 rounded border-white/20 border-2 bg-transparent text-primary checked:bg-primary checked:border-primary checked:bg-[image:--checkbox-tick-svg] focus:ring-0 focus:ring-offset-0 focus:border-white/20 focus:outline-none cursor-pointer" type="checkbox"/><p className="text-white/80 text-base font-normal leading-normal">Pastries</p></label>
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-col gap-3 border-b border-white/10 pb-6">
+                                            <h4 className="text-base font-semibold text-white mb-2">Price</h4>
+                                            <div className="flex flex-col gap-3">
+                                                <label className="flex items-center gap-4 rounded border border-solid border-white/20 p-4 cursor-pointer hover:border-primary/50 transition-colors"><input defaultChecked className="h-5 w-5 border-2 border-white/20 bg-transparent text-transparent checked:border-primary checked:bg-[image:--radio-dot-svg] focus:outline-none focus:ring-0 focus:ring-offset-0 checked:focus:border-primary" name="price-filter" type="radio"/><div className="flex grow flex-col"><p className="text-white text-sm font-medium leading-normal">Under Rp 20.000</p></div></label>
+                                                <label className="flex items-center gap-4 rounded border border-solid border-white/20 p-4 cursor-pointer hover:border-primary/50 transition-colors"><input className="h-5 w-5 border-2 border-white/20 bg-transparent text-transparent checked:border-primary checked:bg-[image:--radio-dot-svg] focus:outline-none focus:ring-0 focus:ring-offset-0 checked:focus:border-primary" name="price-filter" type="radio"/><div className="flex grow flex-col"><p className="text-white text-sm font-medium leading-normal">Rp 20.000 - Rp 40.000</p></div></label>
+                                                <label className="flex items-center gap-4 rounded border border-solid border-white/20 p-4 cursor-pointer hover:border-primary/50 transition-colors"><input className="h-5 w-5 border-2 border-white/20 bg-transparent text-transparent checked:border-primary checked:bg-[image:--radio-dot-svg] focus:outline-none focus:ring-0 focus:ring-offset-0 checked:focus:border-primary" name="price-filter" type="radio"/><div className="flex grow flex-col"><p className="text-white text-sm font-medium leading-normal">Over Rp 40.000</p></div></label>
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-col gap-2">
+                                            <h4 className="text-base font-semibold text-white mb-2">Type</h4>
+                                            <div className="px-2">
+                                                <label className="flex gap-x-3 py-2 flex-row"><input defaultChecked className="h-5 w-5 rounded border-white/20 border-2 bg-transparent text-primary checked:bg-primary checked:border-primary checked:bg-[image:--checkbox-tick-svg] focus:ring-0 focus:ring-offset-0 focus:border-white/20 focus:outline-none cursor-pointer" type="checkbox"/><p className="text-white/80 text-base font-normal leading-normal">Hot</p></label>
+                                                <label className="flex gap-x-3 py-2 flex-row"><input className="h-5 w-5 rounded border-white/20 border-2 bg-transparent text-primary checked:bg-primary checked:border-primary checked:bg-[image:--checkbox-tick-svg] focus:ring-0 focus:ring-offset-0 focus:border-white/20 focus:outline-none cursor-pointer" type="checkbox"/><p className="text-white/80 text-base font-normal leading-normal">Cold</p></label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </aside>
+                                <main className="w-3/4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        {menuItems.map(item => (
+                                            <Link to={`/product/${item.id}`} key={item.id} className="flex flex-col gap-4 rounded border border-white/10 p-4 bg-white/5 group transition-transform duration-300 hover:scale-105 hover:border-primary/30">
+                                                <div className="w-full bg-center bg-no-repeat aspect-[4/3] bg-cover rounded" style={{backgroundImage: `url('${item.imageUrl}')`}}></div>
+                                                <div className="flex flex-col gap-2 flex-1">
+                                                    <p className="text-white text-lg font-bold leading-tight">{item.name}</p>
+                                                    <p className="text-white/60 text-sm font-normal leading-normal">{item.description}</p>
+                                                </div>
+                                                <div className="flex items-center justify-between mt-2">
+                                                    <p className="text-primary text-lg font-bold">{item.price}</p>
+                                                    <button className="px-4 py-2 text-sm font-bold rounded-full bg-white/10 text-white hover:bg-primary hover:text-background-dark transition-colors duration-300">Add to Cart</button>
+                                                </div>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </main>
+                            </div>
+                        </main>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    // --- Screen 3: ProductDetailPage ---
+    const ProductDetailPage = () => {
+        return (
+            <div className="font-display bg-background-light dark:bg-background-dark">
+                <div className="relative flex min-h-screen w-full flex-col group/design-root overflow-x-hidden">
+                    <div className="layout-container flex h-full grow flex-col">
+                        <div className="px-4 sm:px-8 md:px-16 lg:px-24 xl:px-40 flex flex-1 justify-center py-5">
+                            <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
+                                <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-white/10 dark:border-b-[#2c4823] px-4 sm:px-6 lg:px-10 py-3">
+                                    <Link to="/" className="flex items-center gap-4 text-white">
+                                        <div className="size-5 text-primary"><svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path d="M24 4C25.7818 14.2173 33.7827 22.2182 44 24C33.7827 25.7818 25.7818 33.7827 24 44C22.2182 33.7827 14.2173 25.7818 4 24C14.2173 22.2182 22.2182 14.2173 24 4Z" fill="currentColor"></path></svg></div>
+                                        <h2 className="text-white text-lg font-bold leading-tight tracking-[-0.015em]">Kopi Premium</h2>
+                                    </Link>
+                                    <div className="flex flex-1 justify-end items-center gap-4 sm:gap-8">
+                                        <div className="hidden md:flex items-center gap-9">
+                                            <Link to="/" className="text-white text-sm font-medium leading-normal hover:text-primary transition-colors">Home</Link>
+                                            <Link to="/menu" className="text-primary text-sm font-bold leading-normal">Menu</Link>
+                                            <Link to="/about" className="text-white text-sm font-medium leading-normal hover:text-primary transition-colors">About Us</Link>
+                                            <Link to="/outlets" className="text-white text-sm font-medium leading-normal hover:text-primary transition-colors">Contact</Link>
+                                        </div>
+                                        <div className="flex gap-2">
+                                            <button className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 px-4 bg-primary text-background-dark text-sm font-bold leading-normal tracking-[0.015em] hover:opacity-90 transition-opacity"><span className="truncate">Order Now</span></button>
+                                            <button className="flex max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 bg-[#2c4823] text-white gap-2 text-sm font-bold leading-normal tracking-[0.015em] min-w-0 px-2.5 hover:bg-primary/20 transition-colors"><span className="material-symbols-outlined text-white text-xl">shopping_cart</span></button>
+                                        </div>
+                                    </div>
+                                </header>
+                                <main className="mt-8 flex flex-col gap-8 sm:gap-12">
+                                    <div className="w-full bg-center bg-no-repeat bg-cover flex flex-col justify-end overflow-hidden rounded-xl min-h-80 aspect-[16/9]" style={{backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuAQQruUKwadEukZzMDJALL_8fqJnhQdbuYRtcTdqsx0sjef7_8hRg3ojjO5wvQV2R3DhOmVIM-tA9CJ0_XXC7c-ghti7F-R4f-nAuTPGMlmgtCGM5n0uLBHQ12snmKTm8uiRiXXmV5fqWnJM19zRDwut2oYXOI_4FPVrVZa1nZ-4egbZ0CCHntldSj3KZeb_Yvg0IwcQOZGpXIDDvCFnOdNl1g83dLQEwEjIyaanaY2AdugB_7v8TZ1FfJLhDNleTUxE-4qJ-Q_Dg")'}}></div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-16 px-4">
+                                        <div className="flex flex-col gap-6">
+                                            <div className="flex flex-col gap-3">
+                                                <h1 className="text-white text-4xl lg:text-5xl font-black leading-tight tracking-[-0.033em]">Caramel Macchiato</h1>
+                                                <p className="text-primary text-xl font-bold leading-normal">Rp 35.000</p>
+                                            </div>
+                                            <div className="flex flex-col gap-3">
+                                                <p className="text-white text-base font-medium leading-normal px-1">Size</p>
+                                                <div className="flex h-12 flex-1 items-center justify-center rounded-full bg-[#2c4823] p-1.5">
+                                                    <label className="flex cursor-pointer h-full grow items-center justify-center overflow-hidden rounded-full px-2 has-[:checked]:bg-background-dark has-[:checked]:shadow-inner text-white has-[:checked]:font-bold text-sm font-medium leading-normal transition-all"><span className="truncate">Regular</span><input defaultChecked className="invisible w-0" name="size-selector" type="radio" value="Regular"/></label>
+                                                    <label className="flex cursor-pointer h-full grow items-center justify-center overflow-hidden rounded-full px-2 has-[:checked]:bg-background-dark has-[:checked]:shadow-inner text-white/70 has-[:checked]:text-white has-[:checked]:font-bold text-sm font-medium leading-normal transition-all"><span className="truncate">Large</span><input className="invisible w-0" name="size-selector" type="radio" value="Large"/></label>
+                                                </div>
+                                            </div>
+                                            <div className="@container">
+                                                <div className="relative flex w-full flex-col items-start justify-between gap-3 @[480px]:flex-row @[480px]:items-center">
+                                                    <div className="flex w-full shrink-[3] items-center justify-between"><p className="text-white text-base font-medium leading-normal">Sweetness Level</p><p className="text-white/70 text-sm font-normal leading-normal @[480px]:hidden">Normal</p></div>
+                                                    <div className="flex h-4 w-full items-center gap-4"><div className="flex h-1.5 flex-1 rounded-full bg-[#3f6732]"><div className="h-full w-[60%] rounded-full bg-primary"></div><div className="relative"><div className="absolute -left-2.5 -top-2 size-5 rounded-full bg-primary border-2 border-background-dark ring-1 ring-primary"></div></div></div><p className="text-white/70 text-sm font-normal leading-normal hidden @[480px]:block">Normal</p></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-col gap-6 pt-0 md:pt-4">
+                                            <div className="flex flex-col gap-2">
+                                                <h3 className="text-white font-bold text-lg">Description</h3>
+                                                <p className="text-white/70 text-base font-normal leading-relaxed">A perfect blend of rich espresso, steamed milk, and a sweet caramel drizzle. This classic favorite offers a smooth, creamy, and satisfying experience with every sip, ideal for a morning start or an afternoon treat.</p>
+                                            </div>
+                                            <div className="flex flex-col gap-3">
+                                                <h3 className="text-white font-bold text-lg">Ingredients</h3>
+                                                <ul className="list-disc list-inside space-y-2 text-white/70"><li>Premium Espresso Shot</li><li>Fresh Steamed Milk</li><li>House-made Vanilla Syrup</li><li>Golden Caramel Sauce</li></ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col gap-6 pt-8">
+                                        <h2 className="text-white text-2xl font-bold leading-tight tracking-[-0.015em] px-4">Pairs Perfectly With</h2>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 px-4">
+                                            <div className="flex flex-col gap-4 rounded-xl bg-[#1A2C15] p-4 border border-white/10 shadow-lg shadow-black/20"><div className="w-full aspect-video bg-cover bg-center rounded-lg" style={{backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuDa6Yb34DyGx4Iol2epo_B0iuyT4cWN5H7WCA5IltxeimPFX1IVEnjblVmkef8iXUmtDQ7yyKg4BI_bDubP5RmQIpmFFLZ_4Yjma1j3BrHjbyt9lW7qAWVVjiagUCQIS_LbNkXjL5viyqPAO2JZPUpxvh5TITeeAII7EPzT7EBSWcnnMt2w8UEmleUiUy6uTKikJyYvm0aDPX7vntArnUV_QTu6ipuLtrep8yQ0xUbv4nXtKle4wqxRmLdPvPjEYyc7sNiKOjWH2A")'}}></div><div className="flex justify-between items-start"><div className="flex flex-col"><h3 className="font-bold text-white">Classic Croissant</h3><p className="text-white/70 text-sm">Rp 22.000</p></div><button className="flex items-center justify-center size-9 rounded-full bg-[#2c4823] text-primary hover:bg-primary hover:text-background-dark transition-colors"><span className="material-symbols-outlined text-xl">add</span></button></div></div>
+                                            <div className="flex flex-col gap-4 rounded-xl bg-[#1A2C15] p-4 border border-white/10 shadow-lg shadow-black/20"><div className="w-full aspect-video bg-cover bg-center rounded-lg" style={{backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuDPX6jupIC7yaTxB3n17P8XKQzftb14KipERFWvX8WrsKWNCeR-ijF3HbttZT1zaLI7QeFxSHs5vGJDSCV8RjEzqH5Ps8lJEefDVD3LotAF9j5ZSqh6vMrzgNWSK3dBuUrnTaGNmCs_0CNWDKCDaOsA3XPmZQ2u8n9Clhn6kNzszQ0nfoi5h33PqsST_F5tkBr87EeEkzj8f4bNexXm7FJA8AnF3wFJWcMcPRy1Lmkn7wCTpH6Dc2xvfrHA9TNQmIGinczYeqs6mA")'}}></div><div className="flex justify-between items-start"><div className="flex flex-col"><h3 className="font-bold text-white">Red Velvet Cake</h3><p className="text-white/70 text-sm">Rp 38.000</p></div><button className="flex items-center justify-center size-9 rounded-full bg-[#2c4823] text-primary hover:bg-primary hover:text-background-dark transition-colors"><span className="material-symbols-outlined text-xl">add</span></button></div></div>
+                                            <div className="flex flex-col gap-4 rounded-xl bg-[#1A2C15] p-4 border border-white/10 shadow-lg shadow-black/20"><div className="w-full aspect-video bg-cover bg-center rounded-lg" style={{backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuCHHeozHP-13CzwjvVlbFfh98f1RZKKgn6CN5I6v5x_LjLX7busfvzYF27AD3qzh3LX143nLdZlP-dMFaqEWDBMJfd9_kVMQiiM7UGyL5880pcOy-6lMEfzGZ6ulTqLmB-XTLxJLZlOvx5ayjGMmapcgrVAmkvJk3CbDenmeml4HWWsHL06kY94mp5e3ozIVv0r0eNjFVbeFMOzCFHkoBA_iFLsnyoSI8BKHCXHx5MNlUEG4Vl5YqrtTtsIX4lcL-K8NtV8t8_Bmg")'}}></div><div className="flex justify-between items-start"><div className="flex flex-col"><h3 className="font-bold text-white">Cinnamon Roll</h3><p className="text-white/70 text-sm">Rp 25.000</p></div><button className="flex items-center justify-center size-9 rounded-full bg-[#2c4823] text-primary hover:bg-primary hover:text-background-dark transition-colors"><span className="material-symbols-outlined text-xl">add</span></button></div></div>
+                                        </div>
+                                    </div>
+                                    <div className="px-4 py-8"><button className="flex w-full min-w-[84px] max-w-[960px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-14 px-6 bg-primary text-background-dark text-lg font-bold leading-normal tracking-[0.015em] hover:opacity-90 transition-opacity"><span className="truncate">Add to Cart - Rp 35.000</span></button></div>
+                                </main>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    // --- Screen 4: AboutPage ---
+    const AboutPage = () => {
+        return (
+            <div className="bg-background-light dark:bg-background-dark-alt font-body text-text-dark-alt dark:text-text-light">
+                <div className="relative flex h-auto min-h-screen w-full flex-col group/design-root overflow-x-hidden">
+                    <div className="layout-container flex h-full grow flex-col">
+                        <div className="px-4 md:px-10 lg:px-20 xl:px-40 flex flex-1 justify-center py-5">
+                            <div className="layout-content-container flex flex-col max-w-[1200px] flex-1">
+                                <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-white/10 px-4 md:px-10 py-4">
+                                    <Link to="/" className="flex items-center gap-4 text-text-light">
+                                        <div className="size-5 text-primary-alt"><svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path d="M24 4C25.7818 14.2173 33.7827 22.2182 44 24C33.7827 25.7818 25.7818 33.7827 24 44C22.2182 33.7827 14.2173 25.7818 4 24C14.2173 22.2182 22.2182 14.2173 24 4Z" fill="currentColor"></path></svg></div>
+                                        <h2 className="text-text-light text-xl font-display-alt font-bold leading-tight tracking-[-0.015em]">Kopi Premium</h2>
+                                    </Link>
+                                    <div className="hidden md:flex flex-1 justify-end gap-8">
+                                        <div className="flex items-center gap-9">
+                                            <Link to="/" className="text-text-light text-sm font-medium leading-normal hover:text-primary-alt transition-colors">Home</Link>
+                                            <Link to="/menu" className="text-text-light text-sm font-medium leading-normal hover:text-primary-alt transition-colors">Menu</Link>
+                                            <Link to="/about" className="text-primary-alt text-sm font-bold leading-normal">Tentang Kami</Link>
+                                            <Link to="/outlets" className="text-text-light text-sm font-medium leading-normal hover:text-primary-alt transition-colors">Kontak</Link>
+                                        </div>
+                                        <button className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 px-6 bg-primary-alt text-background-dark-alt text-sm font-bold leading-normal tracking-[0.015em] hover:opacity-90 transition-opacity"><span className="truncate">Pesan Sekarang</span></button>
+                                    </div>
+                                    <div className="md:hidden"><span className="material-symbols-outlined text-text-light" style={{fontSize: "28px"}}>menu</span></div>
+                                </header>
+                                <main className="w-full">
+                                    <section className="relative w-full h-[50vh] min-h-[400px] my-10">
+                                        <div className="absolute inset-0 bg-cover bg-center rounded-lg" style={{backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuBle50syx671IhYRuTpd6jeQbven7s2_1C9qXh4sFTKKAPKMhJgvDJbO2VtnNa0uMdJHM8ujfjCR24dTYgslbROVVWGMnVG3MnVYsj8VATiUIdx7dehq-GsKyy-ltaA6bYkQm3iMQ2iqm75ACbiRJG2GzjXlVoZMyX0_vmtG8h5hcjEqbekQnGSiBhANQwSsVQAgvNA93pPsxbZCahvnjUEdrKNsVv7XXX5CSJAi2zwhb2rIe97FVeNxcKzpTpWyRWPPyo98AHmKA")'}}></div>
+                                        <div className="absolute inset-0 bg-black/50 rounded-lg"></div>
+                                        <div className="relative z-10 flex flex-col items-center justify-center h-full text-center text-text-light p-8">
+                                            <h1 className="font-display-alt text-4xl md:text-5xl lg:text-6xl font-bold mb-4">Cerita di Setiap Cangkir</h1>
+                                            <div className="max-w-2xl space-y-4"><p className="text-base font-normal leading-relaxed text-text-subtle">Narasi singkat tentang awal mula brand dan hasrat kami terhadap kopi berkualitas. Kami percaya bahwa setiap cangkir kopi memiliki cerita unik, dari biji yang ditanam dengan penuh perhatian oleh para petani hingga tangan terampil barista kami yang menyajikannya untuk Anda.</p><p className="text-base font-normal leading-relaxed text-text-subtle">Perjalanan kami dimulai dari kecintaan sederhana, yang kini tumbuh menjadi sebuah misi untuk menyajikan pengalaman kopi terbaik, merayakan setiap proses dari kebun hingga ke meja Anda.</p></div>
+                                        </div>
+                                    </section>
+                                    <section className="px-4 py-10 md:px-0">
+                                        <div className="masonry-grid">
+                                            <div className="masonry-item"><div className="overflow-hidden rounded" style={{boxShadow: "0px 4px 12px rgba(70, 63, 58, 0.1)"}}><img className="w-full h-auto object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBeTEizXGQl-uxvLeyWSSdYVXPwrRp4bs1zTspp56qzhToZv8tzWlEYqsFZTQUoFK1dX0C114_6_Om-QUqqbR-z-6ZqYoNuPtmHbP6QuFQQgmfGaDXKcRoDKqAq0cZaYclisSVeI2BIXXDf1K0ZCj3wLGFh94z1BfUjA_-4DKma60ftnJthEPoQgEx2I406mAV4eia2Ty713UHZhW3emUztxg2ybityvVbrog61sYWxIKR7B03d-Oe8KQKfWB2_8bDXVzt1mvwD8w"/></div></div>
+                                            <div className="masonry-item bg-card p-6 rounded" style={{boxShadow: "0px 4px 12px rgba(70, 63, 58, 0.1)"}}><img className="w-full h-auto object-cover rounded mb-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD9O7aTe0fIAgBC4z1KMvd62f5isZuvt1mb1NvoQJwbYc9iAc9SqGUGXuIUPb5IZxIoZjrCRHF04N8LdRMkDR2FUdx2uWlifKqPLJYIJPzP4f0JpbhfnCaBpUYO3SJ-th2JXXMZ0vwmY3VdqdWLf0Jjb1Mfec_ePgFcbseqGYyP__nkaAUAMvTLpdY-0Naymu-hTQZhfHWGYHQLtCjtXUlLPiJQDnrXJmfdqV6OANtF9vnQwwuZ-qUMawKDKRu4g7yEJrrrQn_iDQ"/><h3 className="font-display-alt text-2xl font-bold text-text-light mb-2">Dari Biji Pilihan, Oleh Tangan Terampil.</h3><p className="text-sm text-text-subtle">Kami bekerja sama langsung dengan petani untuk memastikan setiap biji memenuhi standar kualitas tertinggi.</p></div>
+                                            <div className="masonry-item"><div className="overflow-hidden rounded" style={{boxShadow: "0px 4px 12px rgba(70, 63, 58, 0.1)"}}><img className="w-full h-auto object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDgZ0oMcBVEEmCozjbJPfT_zp3usYcaBsUFpyKbibNhUmKAvEaKVQyQLN4O_Lh2CjBSu29YnhSjLe3mYM53QfOAblBTLDBeeP2xheuOxoHhlhRXFRplpU5bs-Ir6R7n-wP1SyZP4H9OQzqF_VAWn5jZ69fWY1HssSIPcwTeRuyvUyrj6XOMtlG7-A3lEsSeb0CdseSoTYRultzdoeyvpsoaydx-m1SAmKPLARhYzYofsXVygz5zI_VCW0xa2vtQv4mXHY1GTQEZVA"/></div></div>
+                                            <div className="masonry-item bg-card p-6 rounded" style={{boxShadow: "0px 4px 12px rgba(70, 63, 58, 0.1)"}}><img className="w-full h-auto object-cover rounded mb-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCvkufALS5IgBGjUAD439OBLSkENPYYlLZldS115Gu5VI1JfCTeQ8qHiua0pm4trG8jdFz7dsMDcrOoUrUv1PmMLC_y5se1SRwRkqjnDDZb-52gqJL5bBFpl9TppbWo_4pzZV2RVLEjluXCP1oEKmxQykOGZ-Y_qeQr5SBH1XGrFbR6EeRl3knBLJEftlOjpQEvmZIV44ngz8i_AtJbE-mjdrSBa1XU3bOhYUz9OLTk2zKHLul10UgUyw-75AUBczV-jKHZnt8bzQ"/><h3 className="font-display-alt text-2xl font-bold text-text-light mb-2">Seni dan Sains dalam Setiap Sajian.</h3><p className="text-sm text-text-subtle">Barista kami bukan hanya penyeduh, tetapi seniman yang mendedikasikan keahliannya untuk Anda.</p></div>
+                                            <div className="masonry-item"><div className="overflow-hidden rounded" style={{boxShadow: "0px 4px 12px rgba(70, 63, 58, 0.1)"}}><img className="w-full h-auto object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBs0Ojeyzze1aOFxDjQPbf7wc04PNU8jx6iU5PERGZmENoRcFCPxXq30Mv16OGyDg0cha8EffeinQT0TNvOETcRbpJ0pJDWzcTiTuok3ciozQw8VzvQWa2kD0TpmCjzmr8ttV1rIDOg0_kxdmhBqkAqy6Km9iRR6ad0t6b8oBdEz-QN_on98aXMFk2r98cpnfnEduZZ1fGhJO_u_sPd7C1FaG_Q4lLCvc0qL7IwNj29Cj3sfciMhCzj0FsGWM5tNNNMsN_9OzbISQ"/></div></div>
+                                            <div className="masonry-item bg-card p-6 rounded" style={{boxShadow: "0px 4px 12px rgba(70, 63, 58, 0.1)"}}><img className="w-full h-auto object-cover rounded mb-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9ysKwgwcO4_yuwsDHqQPG-lHpI7G03yBsJsSj47VOiGm0OerehwadW0ojDVvD24QiKG3D98ehIshobAOzpI_YLGB-1MF-WAX4ZE1hkMZvGOZ6WAzpEH4St6iaseMGUA7nJ2VAJ4BMt6EfUT0_i_HyYBimugswtFKzeUQzVFim3rkgsNZyVU31-z5pBfZfWjfCRfh2gQ6nId90pmlzu1JX_5IyNkq_xqh37nH_xW5_bAbVdDAUCpWnchj4wCayGsoxvQAP_MAuMg"/><h3 className="font-display-alt text-2xl font-bold text-text-light mb-2">Ruang Anda untuk Berkarya dan Bersantai.</h3><p className="text-sm text-text-subtle">Kami menciptakan suasana yang sempurna untuk menginspirasi kreativitas atau sekadar menikmati ketenangan.</p></div>
+                                        </div>
+                                    </section>
+                                </main>
+                                <footer className="flex flex-col gap-6 px-5 py-10 text-center border-t border-solid border-white/10 mt-10">
+                                    <div className="flex flex-wrap items-center justify-center gap-6 md:justify-around">
+                                        <a className="text-text-subtle text-base font-normal leading-normal min-w-40 hover:text-primary-alt transition-colors" href="#">Kebijakan Privasi</a>
+                                        <a className="text-text-subtle text-base font-normal leading-normal min-w-40 hover:text-primary-alt transition-colors" href="#">Syarat & Ketentuan</a>
+                                        <a className="text-text-subtle text-base font-normal leading-normal min-w-40 hover:text-primary-alt transition-colors" href="#">Lokasi Kami</a>
+                                    </div>
+                                    <div className="flex flex-wrap justify-center gap-6">
+                                        <a className="text-text-subtle hover:text-primary-alt transition-colors" href="#"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><rect height="20" rx="5" ry="5" width="20" x="2" y="2"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line></svg></a>
+                                        <a className="text-text-subtle hover:text-primary-alt transition-colors" href="#"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg></a>
+                                        <a className="text-text-subtle hover:text-primary-alt transition-colors" href="#"><svg fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M22 4s-.7 2.1-2 3.4c1.6 1.4 3.3 4.9 3.3 4.9s-1.4-.6-2.8-.9c-1.2 2.2-4.1 4.5-8 4.5s-6.8-2.3-8-4.5c-1.4.3-2.8.9-2.8.9s1.7-3.5 3.3-4.9c-1.3-1.3-2-3.4-2-3.4s1.7 1.1 4.1 2.5c2.1-1.1 5.6-1.1 7.8 0c2.4-1.4 4.1-2.5 4.1-2.5z"></path></svg></a>
+                                    </div>
+                                    <p className="text-text-subtle text-sm font-normal leading-normal">© 2024 Kopi Premium. All rights reserved.</p>
+                                </footer>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    // --- Screen 5: OutletsPage ---
+    const OutletsPage = () => {
+        return (
+            <div className="font-display bg-background-light dark:bg-background-dark">
+                <div className="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden group/design-root">
+                    <div className="layout-container flex h-full grow flex-col">
+                        <div className="px-4 md:px-20 lg:px-40 flex flex-1 justify-center py-5">
+                            <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
+                                <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-white/10 px-4 sm:px-10 py-3">
+                                    <Link to="/" className="flex items-center gap-4 text-white">
+                                        <div className="size-4 text-primary"><svg fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path d="M24 4C25.7818 14.2173 33.7827 22.2182 44 24C33.7827 25.7818 25.7818 33.7827 24 44C22.2182 33.7827 14.2173 25.7818 4 24C14.2173 22.2182 22.2182 14.2173 24 4Z" fill="currentColor"></path></svg></div>
+                                        <h2 className="text-white text-lg font-bold leading-tight tracking-[-0.015em]">Kopi Premium</h2>
+                                    </Link>
+                                    <div className="hidden md:flex flex-1 justify-end gap-8">
+                                        <div className="flex items-center gap-9">
+                                            <Link to="/" className="text-white/80 hover:text-white text-sm font-medium leading-normal">Home</Link>
+                                            <Link to="/menu" className="text-white/80 hover:text-white text-sm font-medium leading-normal">Menu</Link>
+                                            <Link to="/about" className="text-white/80 hover:text-white text-sm font-medium leading-normal">About</Link>
+                                            <Link to="/outlets" className="text-white text-sm font-medium leading-normal">Outlet & Kontak</Link>
+                                        </div>
+                                        <button className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 px-4 bg-primary text-background-dark text-sm font-bold leading-normal tracking-[0.015em] hover:bg-opacity-90 transition-colors"><span className="truncate">Order Now</span></button>
+                                    </div>
+                                </header>
+                                <main className="flex flex-col gap-12 md:gap-20 py-10 md:py-16">
+                                    <div className="flex px-4 py-3"><div className="w-full bg-center bg-no-repeat aspect-[16/7] bg-cover rounded-lg object-cover" style={{backgroundImage: 'url("https://lh3.googleusercontent.com/aida-public/AB6AXuB9N1EVQ5T6WHnvQ554x5HyK2l0S4PBWOHKK40Rwk9HrJuBxDMwGlW8uW3tRI8ieqOmyEqUwfyG4ITZvQyO-MLoi9YB21etbU5byclgaALEI7HBnbHZm6KTAzqnY_UyBpfcN9uAFC3ixebiMJJlkZBHLM0wB-i3cnX_EGsxerZS-t05g2iCgrEJju8HwSb8y9BGd8-ruRED0b14LTqnZVGlU4cCGyS-8UKratKx44zmOemRKjns7LvIyweBxOKeYFrUu2LDRBHSbw")'}}></div></div>
+                                    <div className="flex flex-col gap-6">
+                                        <h2 className="text-white text-[22px] font-bold leading-tight tracking-[-0.015em] px-4">Temukan Outlet Kami</h2>
+                                        <div className="flex flex-col divide-y divide-white/10">
+                                            <div className="flex flex-col sm:flex-row gap-4 bg-transparent px-4 py-6 justify-between items-start sm:items-center">
+                                                <div className="flex items-start gap-4"><div className="text-white flex items-center justify-center rounded-lg bg-white/5 shrink-0 size-12"><span className="material-symbols-outlined text-primary">pin_drop</span></div><div className="flex flex-1 flex-col justify-center gap-1"><p className="text-white text-base font-medium leading-normal">Kopi Premium - Jakarta Selatan</p><p className="text-white/60 text-sm font-normal leading-normal">Buka Setiap Hari: 08:00 - 22:00</p><p className="text-white/60 text-sm font-normal leading-normal">Jl. Kopi Enak No. 12, Jakarta Selatan.</p></div></div>
+                                                <div className="shrink-0 w-full sm:w-auto pl-16 sm:pl-0"><button className="flex w-full sm:w-fit min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-8 px-4 bg-white/10 text-white text-sm font-medium leading-normal hover:bg-white/20 transition-colors"><span className="truncate">Hubungi via WA</span></button></div>
+                                            </div>
+                                            <div className="flex flex-col sm:flex-row gap-4 bg-transparent px-4 py-6 justify-between items-start sm:items-center">
+                                                <div className="flex items-start gap-4"><div className="text-white flex items-center justify-center rounded-lg bg-white/5 shrink-0 size-12"><span className="material-symbols-outlined text-primary">pin_drop</span></div><div className="flex flex-1 flex-col justify-center gap-1"><p className="text-white text-base font-medium leading-normal">Kopi Premium - Bandung</p><p className="text-white/60 text-sm font-normal leading-normal">Buka Setiap Hari: 07:00 - 21:00</p><p className="text-white/60 text-sm font-normal leading-normal">Jl. Braga No. 45, Bandung.</p></div></div>
+                                                <div className="shrink-0 w-full sm:w-auto pl-16 sm:pl-0"><button className="flex w-full sm:w-fit min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-8 px-4 bg-white/10 text-white text-sm font-medium leading-normal hover:bg-white/20 transition-colors"><span className="truncate">Hubungi via WA</span></button></div>
+                                            </div>
+                                            <div className="flex flex-col sm:flex-row gap-4 bg-transparent px-4 py-6 justify-between items-start sm:items-center">
+                                                <div className="flex items-start gap-4"><div className="text-white flex items-center justify-center rounded-lg bg-white/5 shrink-0 size-12"><span className="material-symbols-outlined text-primary">pin_drop</span></div><div className="flex flex-1 flex-col justify-center gap-1"><p className="text-white text-base font-medium leading-normal">Kopi Premium - Surabaya</p><p className="text-white/60 text-sm font-normal leading-normal">Buka Setiap Hari: 08:00 - 23:00</p><p className="text-white/60 text-sm font-normal leading-normal">Jl. Tunjungan No. 5, Surabaya.</p></div></div>
+                                                <div className="shrink-0 w-full sm:w-auto pl-16 sm:pl-0"><button className="flex w-full sm:w-fit min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-8 px-4 bg-white/10 text-white text-sm font-medium leading-normal hover:bg-white/20 transition-colors"><span className="truncate">Hubungi via WA</span></button></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col gap-6 px-4">
+                                        <h2 className="text-white text-[22px] font-bold leading-tight tracking-[-0.015em]">Ada Pertanyaan? Hubungi Kami</h2>
+                                        <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                <div className="flex flex-col gap-2"><label className="text-white/80 text-sm font-medium" htmlFor="name">Nama</label><input className="w-full rounded-lg h-12 px-4 bg-white/5 border border-white/10 text-white placeholder:text-white/40 focus:border-primary focus:ring-primary/50 transition-colors" id="name" placeholder="Nama Lengkap Anda" type="text"/></div>
+                                                <div className="flex flex-col gap-2"><label className="text-white/80 text-sm font-medium" htmlFor="email">Email</label><input className="w-full rounded-lg h-12 px-4 bg-white/5 border border-white/10 text-white placeholder:text-white/40 focus:border-primary focus:ring-primary/50 transition-colors" id="email" placeholder="email@anda.com" type="email"/></div>
+                                            </div>
+                                            <div className="flex flex-col gap-2"><label className="text-white/80 text-sm font-medium" htmlFor="message">Pesan</label><textarea className="w-full rounded-lg p-4 bg-white/5 border border-white/10 text-white placeholder:text-white/40 focus:border-primary focus:ring-primary/50 transition-colors" id="message" placeholder="Tuliskan pesan Anda di sini..." rows="5"></textarea></div>
+                                            <div className="flex justify-start pt-2"><button className="flex min-w-[120px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-12 px-6 bg-primary text-background-dark text-base font-bold leading-normal tracking-[0.015em] hover:bg-opacity-90 transition-colors" type="submit"><span className="truncate">Kirim Pesan</span></button></div>
+                                        </form>
+                                    </div>
+                                </main>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    // --- Main App Component with Routing ---
+    const App = () => {
+      return (
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/menu" element={<MenuPage />} />
+            <Route path="/product/:id" element={<ProductDetailPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="/outlets" element={<OutletsPage />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    };
+
+    // --- Render the App ---
+    const container = document.getElementById('root');
+    const root = createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
